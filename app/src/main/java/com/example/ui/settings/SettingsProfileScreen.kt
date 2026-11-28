@@ -1,0 +1,234 @@
+package com.example.ui.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SportsEsports
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import com.example.data.CameraMode
+import com.example.data.ControlSize
+import com.example.data.Difficulty
+import com.example.data.GraphicsQuality
+import com.example.data.TargetFps
+import com.example.i18n.AppLanguage
+import com.example.i18n.KrasStrings
+import com.example.ui.MainUiState
+import com.example.ui.components.GlassCard
+import com.example.ui.components.PrimaryActionButton
+import com.example.ui.theme.ChampionshipGold
+import com.example.ui.theme.ElectricEmerald
+import com.example.ui.theme.TextPrimary
+import com.example.ui.theme.TextSecondary
+import com.example.ui.theme.VelocityCyan
+
+@Composable
+fun SettingsProfileScreen(
+    state: MainUiState,
+    strings: KrasStrings,
+    onLanguageSelected: (AppLanguage) -> Unit,
+    onGraphicsSelected: (GraphicsQuality) -> Unit,
+    onFpsSelected: (TargetFps) -> Unit,
+    onDifficultySelected: (Difficulty) -> Unit,
+    onCameraSelected: (CameraMode) -> Unit,
+    onJoystickSizeSelected: (ControlSize) -> Unit,
+    onButtonSizeSelected: (ControlSize) -> Unit,
+    onSfxToggled: (Boolean) -> Unit,
+    onCommentaryToggled: (Boolean) -> Unit,
+    onMusicToggled: (Boolean) -> Unit,
+    onClubNameSaved: (String) -> Unit
+) {
+    val s = state.settings
+    val curLang = if (s.languageCode == "ar") AppLanguage.AR else AppLanguage.EN
+    val curGfx = runCatching { GraphicsQuality.valueOf(s.graphicsQuality) }.getOrDefault(GraphicsQuality.HIGH)
+    val curFps = runCatching { TargetFps.valueOf(s.targetFps) }.getOrDefault(TargetFps.FPS_60)
+    val curDiff = runCatching { Difficulty.valueOf(s.difficulty) }.getOrDefault(Difficulty.PROFESSIONAL)
+    val curCam = runCatching { CameraMode.valueOf(s.cameraMode) }.getOrDefault(CameraMode.BROADCAST)
+    val curJoy = runCatching { ControlSize.valueOf(s.joystickSize) }.getOrDefault(ControlSize.MEDIUM)
+    val curBtn = runCatching { ControlSize.valueOf(s.buttonSize) }.getOrDefault(ControlSize.MEDIUM)
+
+    var clubNameDraft by remember(state.profile.clubName) { mutableStateOf(state.profile.clubName) }
+
+    Row(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(14.dp),
+        horizontalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        // Left Column: Language, Graphics, FPS, Difficulty, Camera
+        GlassCard(modifier = Modifier.weight(0.56f).fillMaxHeight()) {
+            Column(
+                modifier = Modifier
+                    .padding(14.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(strings.settingsTitle, style = MaterialTheme.typography.headlineMedium, color = ElectricEmerald)
+
+                // Language switcher (English / Arabic RTL)
+                Text(strings.languageLabel, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppLanguage.entries.forEach { lang ->
+                        FilterChip(
+                            selected = curLang == lang,
+                            onClick = { onLanguageSelected(lang) },
+                            label = { Text(lang.displayName) },
+                            modifier = Modifier.testTag("lang_${lang.code}")
+                        )
+                    }
+                }
+
+                // Graphics Quality (Low / Medium / High / Ultra)
+                Text(strings.graphicsQuality, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        GraphicsQuality.LOW to strings.low,
+                        GraphicsQuality.MEDIUM to strings.medium,
+                        GraphicsQuality.HIGH to strings.high,
+                        GraphicsQuality.ULTRA to strings.ultra
+                    ).forEach { (q, lbl) ->
+                        FilterChip(selected = curGfx == q, onClick = { onGraphicsSelected(q) }, label = { Text(lbl) })
+                    }
+                }
+
+                // Target FPS (30 / 60 / 90 / 120)
+                Text(strings.targetFps, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    TargetFps.entries.forEach { f ->
+                        FilterChip(selected = curFps == f, onClick = { onFpsSelected(f) }, label = { Text("${f.fps} FPS") })
+                    }
+                }
+
+                // AI Difficulty (5 levels)
+                Text(strings.aiDifficulty, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf(
+                        Difficulty.BEGINNER to strings.beginner,
+                        Difficulty.AMATEUR to strings.amateur,
+                        Difficulty.PROFESSIONAL to strings.professional,
+                        Difficulty.WORLD_CLASS to strings.worldClass,
+                        Difficulty.LEGENDARY to strings.legendary
+                    ).forEach { (d, lbl) ->
+                        FilterChip(selected = curDiff == d, onClick = { onDifficultySelected(d) }, label = { Text(lbl, style = MaterialTheme.typography.labelSmall) })
+                    }
+                }
+
+                // Match Camera Angle
+                Text(strings.cameraAngle, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        CameraMode.BROADCAST to strings.broadcast,
+                        CameraMode.TELE to strings.tele,
+                        CameraMode.DYNAMIC to strings.dynamicCam,
+                        CameraMode.PRO_CAM to strings.proCam
+                    ).forEach { (c, lbl) ->
+                        FilterChip(selected = curCam == c, onClick = { onCameraSelected(c) }, label = { Text(lbl) })
+                    }
+                }
+            }
+        }
+
+        // Right Column: Controls, Audio, Club Profile & Bluetooth Controller
+        GlassCard(accentBorder = VelocityCyan, modifier = Modifier.weight(0.44f).fillMaxHeight()) {
+            Column(
+                modifier = Modifier
+                    .padding(14.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(strings.clubProfile, style = MaterialTheme.typography.titleMedium, color = ChampionshipGold)
+
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    OutlinedTextField(
+                        value = clubNameDraft,
+                        onValueChange = { clubNameDraft = it.take(18) },
+                        label = { Text(strings.clubName) },
+                        singleLine = true,
+                        modifier = Modifier.weight(1f)
+                    )
+                    PrimaryActionButton(
+                        text = strings.saveName,
+                        onClick = { onClubNameSaved(clubNameDraft) },
+                        testTag = "save_club_name_btn"
+                    )
+                }
+
+                // Controls Customization
+                Text(strings.joystickSize, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(ControlSize.SMALL to strings.small, ControlSize.MEDIUM to strings.medium, ControlSize.LARGE to strings.large).forEach { (sz, lbl) ->
+                        FilterChip(selected = curJoy == sz, onClick = { onJoystickSizeSelected(sz) }, label = { Text(lbl) })
+                    }
+                }
+
+                Text(strings.buttonScale, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(ControlSize.SMALL to strings.small, ControlSize.MEDIUM to strings.medium, ControlSize.LARGE to strings.large).forEach { (sz, lbl) ->
+                        FilterChip(selected = curBtn == sz, onClick = { onButtonSizeSelected(sz) }, label = { Text(lbl) })
+                    }
+                }
+
+                // Audio toggles
+                ToggleRow(strings.soundEffects, s.sfxEnabled, onSfxToggled)
+                ToggleRow(strings.stadiumCommentary, s.commentaryEnabled, onCommentaryToggled)
+                ToggleRow(strings.menuMusic, s.menuMusicEnabled, onMusicToggled)
+
+                // Bluetooth Gamepad Indicator
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Filled.SportsEsports,
+                        contentDescription = strings.controllerStatus,
+                        tint = if (state.gamepadConnected) ElectricEmerald else TextSecondary
+                    )
+                    Column {
+                        Text(strings.controllerStatus, style = MaterialTheme.typography.labelMedium, color = TextPrimary)
+                        Text(
+                            text = if (state.gamepadConnected) strings.controllerConnected else strings.controllerNotConnected,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = if (state.gamepadConnected) ElectricEmerald else TextSecondary
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ToggleRow(label: String, checked: Boolean, onCheckedChange: (Boolean) -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(label, style = MaterialTheme.typography.bodyMedium, color = TextPrimary)
+        Switch(checked = checked, onCheckedChange = onCheckedChange)
+    }
+}

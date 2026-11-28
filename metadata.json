@@ -1,0 +1,6 @@
+{
+  "name": "Kras FC",
+  "description": "Next-generation 3D mobile football game with real-time 11v11 OpenGL ES matches, realistic ball physics, Ultimate Team card packs, Career & Cup tournaments, and English/Arabic RTL support.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
