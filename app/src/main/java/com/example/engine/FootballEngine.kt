@@ -830,19 +830,46 @@ class FootballEngine(
                 p.facingAngle = FootballPhysicsAndRules.lerpAngle(p.facingAngle, targetAngle, dt * 12f)
             }
 
-            // Keep ball smoothly at dribbler's feet
+            // Keep ball naturally synchronized with dribbler's foot-to-ball stride contact (or GK's hands!)
             if (ball.ownerIndex == p.index) {
-                val leadDist = 0.68f + (speed * 0.032f)
-                val targetBx = p.x + cos(p.facingAngle) * leadDist
-                val targetBz = p.z + sin(p.facingAngle) * leadDist
-                ball.x += (targetBx - ball.x) * (dt * 24f).coerceAtMost(1f)
-                ball.z += (targetBz - ball.z) * (dt * 24f).coerceAtMost(1f)
-                ball.y = PitchDimensions.BALL_RADIUS
-                ball.vx = p.vx
-                ball.vz = p.vz
-                ball.vy = 0f
-                ball.rotZ -= (p.vx * dt) / PitchDimensions.BALL_RADIUS
-                ball.rotX += (p.vz * dt) / PitchDimensions.BALL_RADIUS
+                val prevBx = ball.x
+                val prevBz = ball.z
+                if (p.position == PlayerPosition.GK) {
+                    // Goalkeeper cradles the 22cm ball securely in gloved hands at chest height
+                    val holdDist = 0.34f
+                    val targetBx = p.x + cos(p.facingAngle) * holdDist
+                    val targetBz = p.z + sin(p.facingAngle) * holdDist
+                    ball.x += (targetBx - ball.x) * (dt * 20f).coerceAtMost(1f)
+                    ball.z += (targetBz - ball.z) * (dt * 20f).coerceAtMost(1f)
+                    ball.y += (1.16f - ball.y) * (dt * 18f).coerceAtMost(1f)
+                    ball.vx = p.vx
+                    ball.vz = p.vz
+                    ball.vy = 0f
+                } else {
+                    // Realistic foot-to-ball dribbling cadence: subtle push forward on each stride strike
+                    val speedNorm = (speed / 9.5f).coerceIn(0f, 1f)
+                    val strideTouch = (0.5f + 0.5f * sin(p.animPhase)) * speedNorm
+                    val leadDist = 0.38f + speedNorm * 0.16f + strideTouch * 0.18f
+                    // Subtle right/left instep lateral weaving synced to stride
+                    val lateralFoot = cos(p.animPhase * 0.5f) * 0.085f * speedNorm
+                    val fwdX = cos(p.facingAngle)
+                    val fwdZ = sin(p.facingAngle)
+                    val rightX = -fwdZ
+                    val rightZ = fwdX
+                    val targetBx = p.x + fwdX * leadDist + rightX * lateralFoot
+                    val targetBz = p.z + fwdZ * leadDist + rightZ * lateralFoot
+                    val followRate = (16f + strideTouch * 12f) * dt
+                    ball.x += (targetBx - ball.x) * followRate.coerceAtMost(1f)
+                    ball.z += (targetBz - ball.z) * followRate.coerceAtMost(1f)
+                    ball.y = PitchDimensions.BALL_RADIUS
+                    ball.vx = p.vx
+                    ball.vz = p.vz
+                    ball.vy = 0f
+                    val dxBall = ball.x - prevBx
+                    val dzBall = ball.z - prevBz
+                    ball.rotZ -= dxBall / PitchDimensions.BALL_RADIUS
+                    ball.rotX += dzBall / PitchDimensions.BALL_RADIUS
+                }
             }
         }
     }
@@ -1034,9 +1061,10 @@ class FootballEngine(
             val predictedZ = (ball.z + ball.vz * timeToLine).coerceIn(-PitchDimensions.GOAL_HALF_WIDTH, PitchDimensions.GOAL_HALF_WIDTH)
             val dz = predictedZ - gk.z
             val reflex = (gk.defending / 100f) * (if (gk.isHome) 0.92f else config.difficulty.gkReflex)
-            if (abs(dz) > 0.7f && abs(dz) < 4.5f) {
-                gk.diveTimer = 0.58f
+            if (abs(dz) > 0.65f && abs(dz) < 4.5f) {
+                gk.diveTimer = 0.62f
                 gk.diveDir = sign(dz)
+                gk.diveHeight = ball.y.coerceIn(0.14f, 2.25f)
                 gk.vz = gk.diveDir * (7.2f + reflex * 4.5f)
                 gk.vx = 0f
             }
@@ -1552,7 +1580,7 @@ class FootballEngine(
                 players = players.map {
                     ReplayPlayerPose(
                         it.x, it.y, it.z, it.facingAngle, it.animPhase,
-                        it.kickAnimTimer, it.slideTimer, it.diveTimer, it.diveDir, it.redCarded
+                        it.kickAnimTimer, it.slideTimer, it.diveTimer, it.diveDir, it.redCarded, it.diveHeight
                     )
                 }
             )

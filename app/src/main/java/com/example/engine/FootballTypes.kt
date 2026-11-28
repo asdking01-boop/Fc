@@ -4,16 +4,16 @@ import com.example.data.PlayerPosition
 import com.example.data.TeamTactic
 
 object PitchDimensions {
-    const val HALF_LENGTH = 52.5f     // X in [-52.5, +52.5] (105m total)
-    const val HALF_WIDTH = 34.0f      // Z in [-34.0, +34.0] (68m total)
-    const val GOAL_HALF_WIDTH = 3.85f // Slightly generous 7.7m goal for exciting mobile scoring
-    const val GOAL_HEIGHT = 2.55f
+    const val HALF_LENGTH = 52.5f     // X in [-52.5, +52.5] (105m FIFA regulation length)
+    const val HALF_WIDTH = 34.0f      // Z in [-34.0, +34.0] (68m FIFA regulation width)
+    const val GOAL_HALF_WIDTH = 3.66f // 7.32m official FIFA goal width
+    const val GOAL_HEIGHT = 2.44f     // 2.44m official FIFA crossbar height
     const val GOAL_DEPTH = 2.4f
     const val PENALTY_BOX_X = 36.0f   // 16.5m from goal line
     const val PENALTY_BOX_Z = 20.16f
     const val PENALTY_SPOT_X = 41.5f  // 11m from goal line
-    const val BALL_RADIUS = 0.28f
-    const val PLAYER_RADIUS = 0.55f
+    const val BALL_RADIUS = 0.11f     // 22cm official FIFA Size 5 football diameter
+    const val PLAYER_RADIUS = 0.42f   // Realistic 1.82m human athlete shoulder/body radius
 }
 
 enum class MatchPhase {
@@ -123,6 +123,7 @@ class MatchPlayer(
     var skillTimer = 0f
     var diveTimer = 0f
     var diveDir = 0f     // -1 left, +1 right
+    var diveHeight = 0.45f // Target ball height during dive for low vs top-corner animation
     var celebrateTimer = 0f
     var stunTimer = 0f
     var yellowCards = 0
@@ -145,7 +146,8 @@ data class ReplayPlayerPose(
     val slideTimer: Float,
     val diveTimer: Float,
     val diveDir: Float,
-    val redCarded: Boolean
+    val redCarded: Boolean,
+    val diveHeight: Float = 0.45f
 )
 
 data class ReplayFrame(

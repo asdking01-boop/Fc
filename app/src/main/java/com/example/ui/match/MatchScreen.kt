@@ -1,8 +1,11 @@
 package com.example.ui.match
 
+import android.app.Activity
 import android.app.ActivityManager
 import android.content.Context
 import android.opengl.GLSurfaceView
+import android.os.Build
+import android.view.Surface
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
@@ -120,9 +123,22 @@ fun MatchScreen(
     }
 
     var glViewRef by remember { mutableStateOf<GLSurfaceView?>(null) }
-    DisposableEffect(Unit) {
+    val targetFps = engine.config.targetFps.fps.toFloat()
+    DisposableEffect(context, targetFps) {
+        val activity = context as? Activity
+        val window = activity?.window
+        if (window != null) {
+            val lp = window.attributes
+            lp.preferredRefreshRate = targetFps
+            window.attributes = lp
+        }
         onDispose {
             glViewRef?.onPause()
+            if (window != null) {
+                val lp = window.attributes
+                lp.preferredRefreshRate = 0f
+                window.attributes = lp
+            }
         }
     }
 
@@ -144,6 +160,13 @@ fun MatchScreen(
                     preserveEGLContextOnPause = true
                     setRenderer(renderer)
                     renderMode = GLSurfaceView.RENDERMODE_CONTINUOUSLY
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        holder.surface?.let { surf ->
+                            if (surf.isValid) {
+                                surf.setFrameRate(targetFps, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT)
+                            }
+                        }
+                    }
                     glViewRef = this
                 }
             },
