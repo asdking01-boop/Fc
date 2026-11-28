@@ -1,8 +1,12 @@
 package com.example.ui.match
 
+import android.app.ActivityManager
+import android.content.Context
 import android.opengl.GLSurfaceView
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
@@ -15,6 +19,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -37,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -47,8 +53,11 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -67,7 +76,6 @@ import com.example.ui.components.PrimaryActionButton
 import com.example.ui.theme.ChampionshipGold
 import com.example.ui.theme.CrimsonRed
 import com.example.ui.theme.ElectricEmerald
-import com.example.ui.theme.GlassBorder
 import com.example.ui.theme.ObsidianBg
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
@@ -78,15 +86,30 @@ fun MatchScreen(
     engine: FootballEngine,
     joystickSize: ControlSize,
     buttonSize: ControlSize,
+    joystickOffsetX: Float,
+    joystickOffsetY: Float,
+    buttonsOffsetX: Float,
+    buttonsOffsetY: Float,
     initialCameraMode: CameraMode,
     strings: KrasStrings,
     matchResult: MatchResultStats?,
     onCameraModeChanged: (CameraMode) -> Unit,
     onExitMatch: () -> Unit
 ) {
+    val context = LocalContext.current
     val hud by engine.hudState.collectAsStateWithLifecycle()
     var activeCamera by remember { mutableStateOf(initialCameraMode) }
-    val renderer = remember(engine) { StadiumGLRenderer(engine, activeCamera) }
+
+    // Detect OpenGL ES 3.0+ for hardware GPU-instanced crowd & high-precision PBR (fallback to ES 2.0)
+    val useGles3 = remember(context) {
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        val glesVersion = am?.deviceConfigurationInfo?.reqGlEsVersion ?: 0x20000
+        glesVersion >= 0x30000
+    }
+
+    val renderer = remember(engine, useGles3) {
+        StadiumGLRenderer(context.applicationContext, engine, activeCamera, useGles3)
+    }
 
     BackHandler {
         if (hud.phase == MatchPhase.FULLTIME) {
@@ -103,12 +126,20 @@ fun MatchScreen(
         }
     }
 
+    // Subtle cinematic widescreen letterbox bars during replays & goal celebrations
+    val isCinematic = hud.phase == MatchPhase.INSTANT_REPLAY || hud.phase == MatchPhase.GOAL_CELEBRATION
+    val letterboxHeight by animateDpAsState(
+        targetValue = if (isCinematic) 22.dp else 0.dp,
+        animationSpec = tween(durationMillis = 320),
+        label = "cinematic_letterbox"
+    )
+
     Box(modifier = Modifier.fillMaxSize().background(ObsidianBg)) {
-        // 1. Real-Time Hardware-Accelerated OpenGL ES 2.0 3D Stadium View
+        // 1. Real-Time Hardware-Accelerated OpenGL ES 3.0 / 2.0 PBR 3D Stadium View
         AndroidView(
             factory = { ctx ->
                 GLSurfaceView(ctx).apply {
-                    setEGLContextClientVersion(2)
+                    setEGLContextClientVersion(if (useGles3) 3 else 2)
                     setEGLConfigChooser(8, 8, 8, 8, 16, 0)
                     preserveEGLContextOnPause = true
                     setRenderer(renderer)
@@ -119,7 +150,25 @@ fun MatchScreen(
             modifier = Modifier.fillMaxSize()
         )
 
-        // 2. Live Broadcast Scoreboard & Top Actions
+        // Cinematic letterbox framing during goal celebrations & multi-angle instant replays
+        if (letterboxHeight > 0.dp) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(letterboxHeight)
+                    .align(Alignment.TopCenter)
+                    .background(Color.Black.copy(alpha = 0.88f))
+            )
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(letterboxHeight)
+                    .align(Alignment.BottomCenter)
+                    .background(Color.Black.copy(alpha = 0.88f))
+            )
+        }
+
+        // 2. Live Broadcast Scoreboard, Status Overlays & Non-Mirrored Touch Controls
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -145,7 +194,7 @@ fun MatchScreen(
                     modifier = Modifier
                         .align(Alignment.TopEnd)
                         .clip(RoundedCornerShape(10.dp))
-                        .background(ObsidianBg.copy(alpha = 0.82f))
+                        .background(ObsidianBg.copy(alpha = 0.80f))
                         .border(1.dp, ChampionshipGold.copy(alpha = 0.5f), RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -170,38 +219,47 @@ fun MatchScreen(
                 )
             }
 
-            // 3. Touch Controls (Visible during active play & penalty aiming/diving)
+            // 3. Touch Controls — ALWAYS forced LTR so Arabic RTL NEVER mirrors joystick/buttons!
             val showControls = !hud.isPaused && (
                 hud.phase == MatchPhase.PLAYING ||
                     hud.phase == MatchPhase.PENALTY_AIMING ||
                     hud.phase == MatchPhase.KICKOFF_WAIT
                 )
             if (showControls) {
-                VirtualJoystick(
-                    controlInput = engine.input,
-                    controlSize = joystickSize,
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .padding(start = 12.dp, bottom = 10.dp)
-                )
+                CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        // Left Side: Virtual Joystick with customizable position offset
+                        VirtualJoystick(
+                            controlInput = engine.input,
+                            controlSize = joystickSize,
+                            modifier = Modifier
+                                .align(Alignment.BottomStart)
+                                .padding(start = 14.dp, bottom = 10.dp)
+                                .offset(x = joystickOffsetX.dp, y = joystickOffsetY.dp)
+                        )
 
-                BottomTacticalStrip(
-                    hud = hud,
-                    modifier = Modifier
-                        .align(Alignment.BottomCenter)
-                        .padding(bottom = 6.dp)
-                )
+                        // Center Bottom: Active player indicator + smaller translucent minimap
+                        BottomTacticalStrip(
+                            hud = hud,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .padding(bottom = 4.dp)
+                        )
 
-                ActionButtonsCluster(
-                    isAttacking = hud.isAttackingControlMode,
-                    controlInput = engine.input,
-                    powerCharge = hud.powerCharge,
-                    buttonSize = buttonSize,
-                    strings = strings,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .padding(end = 10.dp, bottom = 8.dp)
-                )
+                        // Right Side: Attacking / Defending action buttons with customizable offset
+                        ActionButtonsCluster(
+                            isAttacking = hud.isAttackingControlMode,
+                            controlInput = engine.input,
+                            powerCharge = hud.powerCharge,
+                            buttonSize = buttonSize,
+                            strings = strings,
+                            modifier = Modifier
+                                .align(Alignment.BottomEnd)
+                                .padding(end = 10.dp, bottom = 8.dp)
+                                .offset(x = buttonsOffsetX.dp, y = buttonsOffsetY.dp)
+                        )
+                    }
+                }
             }
 
             // 4. Stadium Flyover Intro & Starting Lineups Presentation
@@ -218,29 +276,42 @@ fun MatchScreen(
                 )
             }
 
-            // 5. Instant Replay Broadcast Overlay + Skip Replay button
+            // 5. Cinematic Broadcast Instant Replay Bug + Skip Replay Button
             AnimatedVisibility(
                 visible = hud.phase == MatchPhase.INSTANT_REPLAY,
                 enter = fadeIn(),
                 exit = fadeOut(),
-                modifier = Modifier.align(Alignment.TopEnd)
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = 18.dp)
             ) {
                 Row(
                     modifier = Modifier
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(CrimsonRed.copy(alpha = 0.92f))
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(
+                            Brush.horizontalGradient(
+                                listOf(Color(0xE60B111C), CrimsonRed.copy(alpha = 0.88f))
+                            )
+                        )
+                        .border(1.dp, Color.White.copy(alpha = 0.30f), RoundedCornerShape(10.dp))
                         .padding(horizontal = 12.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Icon(Icons.Filled.Replay, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                    Text(strings.instantReplay, style = MaterialTheme.typography.labelLarge, color = Color.White)
+                    Box(
+                        modifier = Modifier
+                            .size(8.dp)
+                            .clip(CircleShape)
+                            .background(Color.White)
+                    )
+                    Icon(Icons.Filled.Replay, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                    Text(strings.replayCameraBadge, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black), color = Color.White)
                     Button(
                         onClick = { engine.skipReplay() },
-                        colors = ButtonDefaults.buttonColors(containerColor = ObsidianBg, contentColor = Color.White),
-                        modifier = Modifier.height(34.dp).testTag("skip_replay_btn")
+                        colors = ButtonDefaults.buttonColors(containerColor = ObsidianBg.copy(alpha = 0.90f), contentColor = Color.White),
+                        modifier = Modifier.height(32.dp).testTag("skip_replay_btn")
                     ) {
-                        Icon(Icons.Filled.FastForward, contentDescription = null, modifier = Modifier.size(15.dp))
+                        Icon(Icons.Filled.FastForward, contentDescription = null, modifier = Modifier.size(14.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(strings.skipReplay, style = MaterialTheme.typography.labelSmall)
                     }
@@ -254,7 +325,7 @@ fun MatchScreen(
                 exit = fadeOut(),
                 modifier = Modifier
                     .align(Alignment.TopCenter)
-                    .padding(top = 54.dp)
+                    .padding(top = 48.dp)
             ) {
                 MatchEventOverlayBanner(hud = hud, strings = strings)
             }

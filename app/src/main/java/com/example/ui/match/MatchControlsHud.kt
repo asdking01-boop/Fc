@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -34,6 +33,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -59,7 +60,7 @@ import com.example.ui.theme.VelocityCyan
 import kotlin.math.hypot
 
 /**
- * Broadcast-style top-left live scoreboard pill with team colors, score, match clock, red cards, camera cycle & pause.
+ * Premium sports TV broadcast scoreboard bug inspired by FC Mobile & European live broadcasts.
  */
 @Composable
 fun BroadcastScoreboard(
@@ -72,23 +73,34 @@ fun BroadcastScoreboard(
     Row(
         modifier = modifier,
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
+        horizontalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        // Main broadcast graphic pill
         Row(
             modifier = Modifier
-                .clip(RoundedCornerShape(10.dp))
-                .background(ObsidianBg.copy(alpha = 0.84f))
-                .border(1.dp, GlassBorder.copy(alpha = 0.7f), RoundedCornerShape(10.dp))
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                .clip(RoundedCornerShape(8.dp))
+                .background(
+                    Brush.horizontalGradient(
+                        listOf(
+                            Color(0xE60B111C),
+                            Color(0xF0111927),
+                            Color(0xE60B111C)
+                        )
+                    )
+                )
+                .border(1.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(8.dp))
+                .height(34.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Clock pill
+            // Live match clock block
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(6.dp))
-                    .background(ElectricEmerald)
-                    .padding(horizontal = 7.dp, vertical = 2.dp)
+                    .background(
+                        Brush.verticalGradient(listOf(ElectricEmerald, Color(0xFF00B86B)))
+                    )
+                    .padding(horizontal = 8.dp)
+                    .height(34.dp),
+                contentAlignment = Alignment.Center
             ) {
                 val clockText = if (hud.isPenaltyMode) {
                     "${strings.penaltyRound} ${hud.penaltyRound}"
@@ -99,70 +111,166 @@ fun BroadcastScoreboard(
                 }
                 Text(
                     text = clockText,
-                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Black),
-                    color = ObsidianBg
+                    style = MaterialTheme.typography.labelMedium.copy(
+                        fontWeight = FontWeight.Black,
+                        fontSize = 11.sp
+                    ),
+                    color = ObsidianBg,
+                    maxLines = 1
                 )
             }
 
-            // Home club
-            Box(Modifier.size(10.dp).clip(CircleShape).background(Color(hud.homePrimaryHex)))
-            Text(hud.homeShortCode, style = MaterialTheme.typography.labelLarge, color = TextPrimary)
-            if (hud.homeRedCards > 0) {
-                Box(Modifier.size(width = 6.dp, height = 10.dp).background(CrimsonRed))
+            // Home club strip + code
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(34.dp)
+                    .background(Color(hud.homePrimaryHex))
+            )
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Text(
+                    text = hud.homeShortCode,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = TextPrimary,
+                    maxLines = 1
+                )
+                if (hud.homeRedCards > 0) {
+                    Box(
+                        Modifier
+                            .size(width = 5.dp, height = 9.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(CrimsonRed)
+                    )
+                }
             }
 
-            // Score
-            Text(
-                text = "${hud.homeScore} - ${hud.awayScore}",
-                style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Black),
-                color = ChampionshipGold
+            // Central dark metallic score plate
+            Row(
+                modifier = Modifier
+                    .height(26.dp)
+                    .clip(RoundedCornerShape(5.dp))
+                    .background(Color(0xFF070B12))
+                    .border(0.75.dp, ChampionshipGold.copy(alpha = 0.45f), RoundedCornerShape(5.dp))
+                    .padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(5.dp)
+            ) {
+                Text(
+                    text = hud.homeScore.toString(),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp
+                    ),
+                    color = Color.White
+                )
+                Text(
+                    text = "-",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = ChampionshipGold
+                )
+                Text(
+                    text = hud.awayScore.toString(),
+                    style = MaterialTheme.typography.titleMedium.copy(
+                        fontWeight = FontWeight.Black,
+                        fontSize = 15.sp
+                    ),
+                    color = Color.White
+                )
+            }
+
+            // Away club code + strip
+            Row(
+                modifier = Modifier.padding(horizontal = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                if (hud.awayRedCards > 0) {
+                    Box(
+                        Modifier
+                            .size(width = 5.dp, height = 9.dp)
+                            .clip(RoundedCornerShape(1.dp))
+                            .background(CrimsonRed)
+                    )
+                }
+                Text(
+                    text = hud.awayShortCode,
+                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.ExtraBold),
+                    color = TextPrimary,
+                    maxLines = 1
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .width(4.dp)
+                    .height(34.dp)
+                    .background(Color(hud.awayPrimaryHex))
             )
 
-            // Away club
-            if (hud.awayRedCards > 0) {
-                Box(Modifier.size(width = 6.dp, height = 10.dp).background(CrimsonRed))
-            }
-            Text(hud.awayShortCode, style = MaterialTheme.typography.labelLarge, color = TextPrimary)
-            Box(Modifier.size(10.dp).clip(CircleShape).background(Color(hud.awayPrimaryHex)))
-
-            // Live FPS badge
+            // Subtle FPS telemetry tag
             Text(
-                text = "${hud.fpsDisplay} FPS",
-                style = MaterialTheme.typography.labelSmall,
-                color = TextSecondary
+                text = "${hud.fpsDisplay}",
+                style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                color = TextSecondary.copy(alpha = 0.78f),
+                modifier = Modifier.padding(horizontal = 6.dp)
             )
         }
 
-        // Camera Angle cycle button
+        // Compact translucent Camera button (48dp touch target, sleek 36dp visual pill)
         IconButton(
             onClick = onCycleCamera,
             modifier = Modifier
                 .size(48.dp)
-                .clip(CircleShape)
-                .background(ObsidianBg.copy(alpha = 0.78f))
-                .border(1.dp, GlassBorder, CircleShape)
                 .testTag("cycle_camera_btn")
         ) {
-            Icon(Icons.Filled.Videocam, contentDescription = strings.cameraAngle, tint = VelocityCyan)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(ObsidianBg.copy(alpha = 0.52f))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.Videocam,
+                    contentDescription = strings.cameraAngle,
+                    tint = VelocityCyan,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
 
-        // Pause button
+        // Compact translucent Pause button (48dp touch target, sleek 36dp visual pill)
         IconButton(
             onClick = onPause,
             modifier = Modifier
                 .size(48.dp)
-                .clip(CircleShape)
-                .background(ObsidianBg.copy(alpha = 0.78f))
-                .border(1.dp, GlassBorder, CircleShape)
                 .testTag("pause_match_btn")
         ) {
-            Icon(Icons.Filled.Pause, contentDescription = strings.pauseMatch, tint = TextPrimary)
+            Box(
+                modifier = Modifier
+                    .size(36.dp)
+                    .clip(CircleShape)
+                    .background(ObsidianBg.copy(alpha = 0.52f))
+                    .border(1.dp, Color.White.copy(alpha = 0.22f), CircleShape),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    Icons.Filled.Pause,
+                    contentDescription = strings.pauseMatch,
+                    tint = TextPrimary,
+                    modifier = Modifier.size(18.dp)
+                )
+            }
         }
     }
 }
 
 /**
- * Smooth 360-degree multi-touch Virtual Joystick for left-hand movement control.
+ * Sleek, smaller, semi-transparent 360-degree multi-touch Virtual Joystick pinned strictly to the LEFT side.
  */
 @Composable
 fun VirtualJoystick(
@@ -170,7 +278,8 @@ fun VirtualJoystick(
     controlSize: ControlSize,
     modifier: Modifier = Modifier
 ) {
-    val diameter: Dp = (132f * controlSize.scale).dp
+    // Clean, compact footprint so more of the 3D stadium pitch remains visible
+    val diameter: Dp = (106f * controlSize.scale).dp
     var knobOffset by remember { mutableStateOf(Offset.Zero) }
     var active by remember { mutableStateOf(false) }
 
@@ -183,7 +292,7 @@ fun VirtualJoystick(
                     val down = awaitFirstDown(requireUnconsumed = false)
                     active = true
                     val center = Offset(size.width / 2f, size.height / 2f)
-                    val maxRadius = size.width * 0.38f
+                    val maxRadius = size.width * 0.39f
 
                     fun updateFromPos(pos: Offset) {
                         val dx = pos.x - center.x
@@ -219,37 +328,45 @@ fun VirtualJoystick(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val c = Offset(size.width / 2f, size.height / 2f)
-            val outerR = size.minDimension * 0.46f
-            // Outer glass ring
+            val outerR = size.minDimension * 0.45f
+
+            // Subtle frosted outer base
             drawCircle(
-                color = ObsidianBg.copy(alpha = if (active) 0.56f else 0.36f),
+                color = ObsidianBg.copy(alpha = if (active) 0.38f else 0.22f),
                 radius = outerR,
                 center = c
             )
+            // Crisp semi-transparent ring
             drawCircle(
-                color = if (active) ElectricEmerald.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.32f),
+                color = if (active) ElectricEmerald.copy(alpha = 0.78f) else Color.White.copy(alpha = 0.28f),
                 radius = outerR,
                 center = c,
-                style = Stroke(width = 3f)
+                style = Stroke(width = 2.2f)
             )
-            // Directional cross-ticks
+            // Subtle directional pips
             val tick = outerR * 0.78f
-            val tickColor = Color.White.copy(alpha = 0.25f)
-            drawCircle(tickColor, 3f, c + Offset(tick, 0f))
-            drawCircle(tickColor, 3f, c + Offset(-tick, 0f))
-            drawCircle(tickColor, 3f, c + Offset(0f, tick))
-            drawCircle(tickColor, 3f, c + Offset(0f, -tick))
+            val tickColor = Color.White.copy(alpha = if (active) 0.38f else 0.18f)
+            drawCircle(tickColor, 2.2f, c + Offset(tick, 0f))
+            drawCircle(tickColor, 2.2f, c + Offset(-tick, 0f))
+            drawCircle(tickColor, 2.2f, c + Offset(0f, tick))
+            drawCircle(tickColor, 2.2f, c + Offset(0f, -tick))
 
-            // Movable thumb knob
+            // Semi-transparent floating thumb pad
             val knobCenter = c + knobOffset
             drawCircle(
-                color = if (active) ElectricEmerald.copy(alpha = 0.92f) else Color.White.copy(alpha = 0.65f),
-                radius = outerR * 0.38f,
+                color = if (active) ElectricEmerald.copy(alpha = 0.80f) else Color.White.copy(alpha = 0.44f),
+                radius = outerR * 0.35f,
                 center = knobCenter
             )
             drawCircle(
-                color = ObsidianBg.copy(alpha = 0.5f),
-                radius = outerR * 0.16f,
+                color = Color.White.copy(alpha = if (active) 0.90f else 0.48f),
+                radius = outerR * 0.35f,
+                center = knobCenter,
+                style = Stroke(width = 1.6f)
+            )
+            drawCircle(
+                color = ObsidianBg.copy(alpha = 0.42f),
+                radius = outerR * 0.13f,
                 center = knobCenter
             )
         }
@@ -257,7 +374,8 @@ fun VirtualJoystick(
 }
 
 /**
- * Right-side radial mobile football buttons that automatically switch between Attacking and Defending modes!
+ * Smaller, cleaner, semi-transparent right-side action buttons that automatically switch
+ * between Attacking and Defending modes. Pinned strictly to the RIGHT side even in Arabic RTL.
  */
 @Composable
 fun ActionButtonsCluster(
@@ -269,15 +387,17 @@ fun ActionButtonsCluster(
     modifier: Modifier = Modifier
 ) {
     val scale = buttonSize.scale
-    val primarySize = (64f * scale).dp
-    val secondarySize = (54f * scale).dp
+    // Sleek, ergonomic sizes that preserve touch comfort without crowding the pitch
+    val primarySize = (54f * scale).dp.coerceAtLeast(48.dp)
+    val secondarySize = (46f * scale).dp.coerceAtLeast(42.dp)
+    val tertiarySize = (42f * scale).dp.coerceAtLeast(38.dp)
 
     Box(
-        modifier = modifier.size((210f * scale).dp),
+        modifier = modifier.size((182f * scale).dp),
         contentAlignment = Alignment.BottomEnd
     ) {
         if (isAttacking) {
-            // Top-right: SPRINT & SKILL (Hold to sprint, quick tap triggers skill burst!)
+            // Top-right: SPRINT & SKILL
             HoldActionCircle(
                 label = strings.btnSprintSkill,
                 size = secondarySize,
@@ -293,20 +413,20 @@ fun ActionButtonsCluster(
                     .padding(end = 6.dp, top = 8.dp)
             )
 
-            // Top-left of cluster: THROUGH BALL
+            // Top-left of arc: THROUGH BALL
             HoldActionCircle(
                 label = strings.btnThrough,
                 size = secondarySize,
-                accent = Color(0xFF9C6BFF),
+                accent = Color(0xFFA77BFF),
                 testTag = "btn_through",
                 onDown = { controlInput.throughPressed = true },
                 onUp = {},
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 24.dp, top = 28.dp)
+                    .padding(start = 22.dp, top = 26.dp)
             )
 
-            // Left-bottom: PASS (Tap short pass, hold lofted cross)
+            // Bottom-left: PASS / CROSS
             HoldActionCircle(
                 label = strings.btnPass,
                 size = secondarySize,
@@ -317,13 +437,13 @@ fun ActionButtonsCluster(
                 onUp = { controlInput.passHeld = false },
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 6.dp, bottom = 12.dp)
+                    .padding(start = 6.dp, bottom = 10.dp)
             )
 
-            // Center-left-mid: FINESSE / CURVE SHOT
+            // Center-mid: FINESSE / CURVE
             HoldActionCircle(
                 label = strings.btnFinesse,
-                size = (48f * scale).dp,
+                size = tertiarySize,
                 accent = ChampionshipGold,
                 testTag = "btn_finesse",
                 chargeProgress = if (controlInput.finesseHeld) powerCharge else 0f,
@@ -331,10 +451,10 @@ fun ActionButtonsCluster(
                 onUp = { controlInput.finesseHeld = false },
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(bottom = 14.dp, end = 6.dp)
+                    .padding(bottom = 12.dp, end = 6.dp)
             )
 
-            // Bottom-right main trigger: SHOOT / POWER SHOT
+            // Bottom-right primary: SHOOT
             HoldActionCircle(
                 label = strings.btnShoot,
                 size = primarySize,
@@ -345,7 +465,7 @@ fun ActionButtonsCluster(
                 onUp = { controlInput.shootHeld = false },
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 6.dp, bottom = 6.dp)
+                    .padding(end = 4.dp, bottom = 4.dp)
             )
         } else {
             // --- DEFENDING MODE BUTTONS ---
@@ -370,7 +490,7 @@ fun ActionButtonsCluster(
                 onUp = { controlInput.gkRushHeld = false },
                 modifier = Modifier
                     .align(Alignment.TopStart)
-                    .padding(start = 24.dp, top = 28.dp)
+                    .padding(start = 22.dp, top = 26.dp)
             )
 
             HoldActionCircle(
@@ -382,19 +502,19 @@ fun ActionButtonsCluster(
                 onUp = {},
                 modifier = Modifier
                     .align(Alignment.BottomStart)
-                    .padding(start = 6.dp, bottom = 12.dp)
+                    .padding(start = 6.dp, bottom = 10.dp)
             )
 
             HoldActionCircle(
                 label = strings.btnSlide,
-                size = (52f * scale).dp,
+                size = tertiarySize,
                 accent = CrimsonRed,
                 testTag = "btn_slide",
                 onDown = { controlInput.slidePressed = true },
                 onUp = {},
                 modifier = Modifier
                     .align(Alignment.Center)
-                    .padding(bottom = 12.dp, end = 4.dp)
+                    .padding(bottom = 12.dp, end = 6.dp)
             )
 
             HoldActionCircle(
@@ -406,7 +526,7 @@ fun ActionButtonsCluster(
                 onUp = {},
                 modifier = Modifier
                     .align(Alignment.BottomEnd)
-                    .padding(end = 6.dp, bottom = 6.dp)
+                    .padding(end = 4.dp, bottom = 4.dp)
             )
         }
     }
@@ -449,14 +569,23 @@ private fun HoldActionCircle(
     ) {
         Canvas(modifier = Modifier.fillMaxSize()) {
             val r = this.size.minDimension / 2f - 2f
+            // Translucent glass fill when idle, bright solid accent on press
             drawCircle(
-                color = if (pressed) accent.copy(alpha = 0.85f) else ObsidianBg.copy(alpha = 0.62f),
+                color = if (pressed) accent.copy(alpha = 0.84f) else ObsidianBg.copy(alpha = 0.36f),
                 radius = r
             )
+            // Subtle inner sheen highlight
+            if (!pressed) {
+                drawCircle(
+                    color = accent.copy(alpha = 0.14f),
+                    radius = r * 0.86f
+                )
+            }
+            // Crisp thin outer rim
             drawCircle(
-                color = accent.copy(alpha = if (pressed) 1f else 0.85f),
+                color = accent.copy(alpha = if (pressed) 1f else 0.72f),
                 radius = r,
-                style = Stroke(width = 3.5f)
+                style = Stroke(width = 2.4f)
             )
             if (chargeProgress > 0.02f) {
                 drawArc(
@@ -464,7 +593,7 @@ private fun HoldActionCircle(
                     startAngle = -90f,
                     sweepAngle = 360f * chargeProgress.coerceIn(0f, 1f),
                     useCenter = false,
-                    style = Stroke(width = 6f, cap = StrokeCap.Round)
+                    style = Stroke(width = 4.5f, cap = StrokeCap.Round)
                 )
             }
         }
@@ -472,16 +601,17 @@ private fun HoldActionCircle(
             text = label,
             style = MaterialTheme.typography.labelSmall.copy(
                 fontWeight = FontWeight.Black,
-                fontSize = 10.sp
+                fontSize = 9.sp,
+                letterSpacing = 0.sp
             ),
-            color = if (pressed) ObsidianBg else Color.White,
+            color = if (pressed) ObsidianBg else Color.White.copy(alpha = 0.92f),
             maxLines = 1
         )
     }
 }
 
 /**
- * Compact active player name, stamina bar, and live tactical radar minimap at bottom-center.
+ * Refined active player broadcast nameplate + stamina gauge + smaller translucent tactical radar minimap.
  */
 @Composable
 fun BottomTacticalStrip(
@@ -493,44 +623,84 @@ fun BottomTacticalStrip(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp)
     ) {
-        // Active player badge + power gauge
+        // Sleek FC-style player indicator pill
         Row(
             modifier = Modifier
                 .clip(RoundedCornerShape(8.dp))
-                .background(ObsidianBg.copy(alpha = 0.76f))
-                .border(1.dp, GlassBorder.copy(alpha = 0.6f), RoundedCornerShape(8.dp))
-                .padding(horizontal = 10.dp, vertical = 4.dp),
+                .background(Color(0xB809101B))
+                .border(0.75.dp, Color.White.copy(alpha = 0.16f), RoundedCornerShape(8.dp))
+                .padding(horizontal = 8.dp, vertical = 3.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.spacedBy(7.dp)
         ) {
-            Text(
-                text = "#${hud.controlledPlayerNumber} ${hud.controlledPlayerName}",
-                style = MaterialTheme.typography.labelMedium,
-                color = TextPrimary
-            )
-            LinearProgressIndicator(
-                progress = { hud.controlledPlayerStamina.coerceIn(0f, 1f) },
+            // Jersey number chip
+            Box(
                 modifier = Modifier
-                    .width(46.dp)
-                    .height(5.dp)
-                    .clip(RoundedCornerShape(50)),
-                color = when {
-                    hud.controlledPlayerStamina > 0.45f -> ElectricEmerald
-                    hud.controlledPlayerStamina > 0.22f -> ChampionshipGold
-                    else -> CrimsonRed
-                },
-                trackColor = Color.White.copy(alpha = 0.16f)
-            )
-            if (hud.powerCharge > 0.04f) {
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(Color(hud.homePrimaryHex))
+                    .padding(horizontal = 5.dp, vertical = 1.dp)
+            ) {
                 Text(
-                    text = hud.powerChargeLabel,
-                    style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Black),
-                    color = if (hud.powerCharge > 0.76f) ChampionshipGold else ElectricEmerald
+                    text = "${hud.controlledPlayerNumber}",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Black,
+                        fontSize = 10.sp
+                    ),
+                    color = Color.White
+                )
+            }
+
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Text(
+                        text = hud.controlledPlayerName,
+                        style = MaterialTheme.typography.labelMedium.copy(
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 11.sp
+                        ),
+                        color = TextPrimary,
+                        maxLines = 1
+                    )
+                    if (hud.powerCharge > 0.04f) {
+                        Text(
+                            text = hud.powerChargeLabel,
+                            style = MaterialTheme.typography.labelSmall.copy(
+                                fontWeight = FontWeight.Black,
+                                fontSize = 9.sp
+                            ),
+                            color = if (hud.powerCharge > 0.76f) ChampionshipGold else ElectricEmerald
+                        )
+                    }
+                }
+                // Crisp dual-zone stamina & power bar
+                val showPower = hud.powerCharge > 0.04f
+                LinearProgressIndicator(
+                    progress = {
+                        if (showPower) hud.powerCharge.coerceIn(0f, 1f)
+                        else hud.controlledPlayerStamina.coerceIn(0f, 1f)
+                    },
+                    modifier = Modifier
+                        .width(84.dp)
+                        .height(4.dp)
+                        .clip(RoundedCornerShape(50)),
+                    color = if (showPower) {
+                        if (hud.powerCharge > 0.78f) CrimsonRed else ChampionshipGold
+                    } else {
+                        when {
+                            hud.controlledPlayerStamina > 0.45f -> ElectricEmerald
+                            hud.controlledPlayerStamina > 0.22f -> ChampionshipGold
+                            else -> CrimsonRed
+                        }
+                    },
+                    trackColor = Color.White.copy(alpha = 0.16f)
                 )
             }
         }
 
-        // Tactical 2D Radar Minimap
+        // Smaller, cleaner translucent tactical radar minimap
         if (!hud.isPenaltyMode) {
             TacticalRadarMinimap(
                 dots = hud.radarDots,
@@ -549,27 +719,35 @@ private fun TacticalRadarMinimap(
 ) {
     Canvas(
         modifier = Modifier
-            .size(width = 128.dp, height = 74.dp)
-            .clip(RoundedCornerShape(8.dp))
-            .background(Color(0xFF0A2416).copy(alpha = 0.72f))
-            .border(1.dp, Color.White.copy(alpha = 0.35f), RoundedCornerShape(8.dp))
+            .size(width = 98.dp, height = 56.dp)
+            .clip(RoundedCornerShape(6.dp))
+            .background(Color(0xFF0A2416).copy(alpha = 0.48f))
+            .border(0.75.dp, Color.White.copy(alpha = 0.24f), RoundedCornerShape(6.dp))
     ) {
         val w = size.width
         val h = size.height
+        val lineCol = Color.White.copy(alpha = 0.24f)
+
         // Halfway line & center circle
-        drawLine(Color.White.copy(alpha = 0.32f), Offset(w / 2f, 0f), Offset(w / 2f, h), strokeWidth = 1.5f)
-        drawCircle(Color.White.copy(alpha = 0.32f), radius = h * 0.22f, center = Offset(w / 2f, h / 2f), style = Stroke(1.5f))
+        drawLine(lineCol, Offset(w / 2f, 0f), Offset(w / 2f, h), strokeWidth = 1f)
+        drawCircle(lineCol, radius = h * 0.20f, center = Offset(w / 2f, h / 2f), style = Stroke(1f))
+
+        // Subtle penalty boxes
+        val penW = w * 0.15f
+        val penH = h * 0.54f
+        drawRect(lineCol, topLeft = Offset(0f, (h - penH) / 2f), size = Size(penW, penH), style = Stroke(1f))
+        drawRect(lineCol, topLeft = Offset(w - penW, (h - penH) / 2f), size = Size(penW, penH), style = Stroke(1f))
 
         for (dot in dots) {
             val px = ((dot.normX + 1f) * 0.5f) * w
             val py = ((dot.normZ + 1f) * 0.5f) * h
             if (dot.isBall) {
-                drawCircle(ChampionshipGold, radius = 3.5f, center = Offset(px, py))
+                drawCircle(ChampionshipGold, radius = 2.8f, center = Offset(px, py))
             } else {
                 val c = if (dot.isHome) homeColor else awayColor
-                drawCircle(c, radius = if (dot.isControlled) 4.2f else 3f, center = Offset(px, py))
+                drawCircle(c, radius = if (dot.isControlled) 3.4f else 2.3f, center = Offset(px, py))
                 if (dot.isControlled) {
-                    drawCircle(Color.White, radius = 5.5f, center = Offset(px, py), style = Stroke(1.5f))
+                    drawCircle(Color.White, radius = 4.6f, center = Offset(px, py), style = Stroke(1.2f))
                 }
             }
         }

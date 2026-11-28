@@ -80,6 +80,10 @@ data class SettingsEntity(
     val cameraMode: String = CameraMode.BROADCAST.name,
     val joystickSize: String = ControlSize.MEDIUM.name,
     val buttonSize: String = ControlSize.MEDIUM.name,
+    val joystickOffsetX: Float = 0f,
+    val joystickOffsetY: Float = 0f,
+    val buttonsOffsetX: Float = 0f,
+    val buttonsOffsetY: Float = 0f,
     val sfxEnabled: Boolean = true,
     val commentaryEnabled: Boolean = true,
     val menuMusicEnabled: Boolean = true

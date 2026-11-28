@@ -13,7 +13,7 @@ import androidx.room.RoomDatabase
         LeagueStandingEntity::class,
         SettingsEntity::class
     ],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class KrasDatabase : RoomDatabase() {

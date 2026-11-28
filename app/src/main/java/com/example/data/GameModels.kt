@@ -18,10 +18,10 @@ enum class Difficulty(val aiSpeedMul: Float, val aiReaction: Float, val aiAccura
 }
 
 enum class GraphicsQuality(val crowdDensity: Int, val rainCount: Int, val resolutionScale: Float) {
-    LOW(1, 60, 0.72f),
-    MEDIUM(2, 130, 0.85f),
-    HIGH(3, 220, 1.0f),
-    ULTRA(4, 340, 1.0f)
+    LOW(1, 50, 0.72f),
+    MEDIUM(2, 110, 0.85f),
+    HIGH(3, 200, 1.0f),
+    ULTRA(4, 320, 1.0f)
 }
 
 enum class TargetFps(val fps: Int) {
@@ -35,7 +35,8 @@ enum class CameraMode {
     BROADCAST,
     TELE,
     DYNAMIC,
-    PRO_CAM
+    PRO_CAM,
+    END_TO_END
 }
 
 enum class MatchWeather {

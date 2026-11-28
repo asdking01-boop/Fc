@@ -2,22 +2,25 @@ package com.example.ui.settings
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.SportsEsports
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -44,7 +47,9 @@ import com.example.ui.theme.ElectricEmerald
 import com.example.ui.theme.TextPrimary
 import com.example.ui.theme.TextSecondary
 import com.example.ui.theme.VelocityCyan
+import kotlin.math.roundToInt
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun SettingsProfileScreen(
     state: MainUiState,
@@ -56,6 +61,9 @@ fun SettingsProfileScreen(
     onCameraSelected: (CameraMode) -> Unit,
     onJoystickSizeSelected: (ControlSize) -> Unit,
     onButtonSizeSelected: (ControlSize) -> Unit,
+    onJoystickOffsetChanged: (Float, Float) -> Unit,
+    onButtonsOffsetChanged: (Float, Float) -> Unit,
+    onResetControlPositions: () -> Unit,
     onSfxToggled: (Boolean) -> Unit,
     onCommentaryToggled: (Boolean) -> Unit,
     onMusicToggled: (Boolean) -> Unit,
@@ -79,7 +87,7 @@ fun SettingsProfileScreen(
         horizontalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         // Left Column: Language, Graphics, FPS, Difficulty, Camera
-        GlassCard(modifier = Modifier.weight(0.56f).fillMaxHeight()) {
+        GlassCard(modifier = Modifier.weight(0.54f).fillMaxHeight()) {
             Column(
                 modifier = Modifier
                     .padding(14.dp)
@@ -103,7 +111,7 @@ fun SettingsProfileScreen(
 
                 // Graphics Quality (Low / Medium / High / Ultra)
                 Text(strings.graphicsQuality, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
                         GraphicsQuality.LOW to strings.low,
                         GraphicsQuality.MEDIUM to strings.medium,
@@ -116,7 +124,7 @@ fun SettingsProfileScreen(
 
                 // Target FPS (30 / 60 / 90 / 120)
                 Text(strings.targetFps, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     TargetFps.entries.forEach { f ->
                         FilterChip(selected = curFps == f, onClick = { onFpsSelected(f) }, label = { Text("${f.fps} FPS") })
                     }
@@ -124,7 +132,7 @@ fun SettingsProfileScreen(
 
                 // AI Difficulty (5 levels)
                 Text(strings.aiDifficulty, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         Difficulty.BEGINNER to strings.beginner,
                         Difficulty.AMATEUR to strings.amateur,
@@ -136,23 +144,24 @@ fun SettingsProfileScreen(
                     }
                 }
 
-                // Match Camera Angle
+                // Match Camera Angle (5 angles incl. Broadcast & End-to-End)
                 Text(strings.cameraAngle, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(
                         CameraMode.BROADCAST to strings.broadcast,
                         CameraMode.TELE to strings.tele,
                         CameraMode.DYNAMIC to strings.dynamicCam,
-                        CameraMode.PRO_CAM to strings.proCam
+                        CameraMode.PRO_CAM to strings.proCam,
+                        CameraMode.END_TO_END to strings.endToEndCam
                     ).forEach { (c, lbl) ->
-                        FilterChip(selected = curCam == c, onClick = { onCameraSelected(c) }, label = { Text(lbl) })
+                        FilterChip(selected = curCam == c, onClick = { onCameraSelected(c) }, label = { Text(lbl, style = MaterialTheme.typography.labelSmall) })
                     }
                 }
             }
         }
 
-        // Right Column: Controls, Audio, Club Profile & Bluetooth Controller
-        GlassCard(accentBorder = VelocityCyan, modifier = Modifier.weight(0.44f).fillMaxHeight()) {
+        // Right Column: Club Profile, Controls Sizing & Customizable Positions, Audio & Bluetooth Controller
+        GlassCard(accentBorder = VelocityCyan, modifier = Modifier.weight(0.46f).fillMaxHeight()) {
             Column(
                 modifier = Modifier
                     .padding(14.dp)
@@ -176,7 +185,7 @@ fun SettingsProfileScreen(
                     )
                 }
 
-                // Controls Customization
+                // Controls Size Customization
                 Text(strings.joystickSize, style = MaterialTheme.typography.labelLarge, color = TextSecondary)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(ControlSize.SMALL to strings.small, ControlSize.MEDIUM to strings.medium, ControlSize.LARGE to strings.large).forEach { (sz, lbl) ->
@@ -189,6 +198,62 @@ fun SettingsProfileScreen(
                     listOf(ControlSize.SMALL to strings.small, ControlSize.MEDIUM to strings.medium, ControlSize.LARGE to strings.large).forEach { (sz, lbl) ->
                         FilterChip(selected = curBtn == sz, onClick = { onButtonSizeSelected(sz) }, label = { Text(lbl) })
                     }
+                }
+
+                // Customizable Control Positions (Joystick always on Left, Action Buttons always on Right)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(strings.controlPositions, style = MaterialTheme.typography.labelLarge, color = VelocityCyan)
+                    OutlinedButton(
+                        onClick = onResetControlPositions,
+                        modifier = Modifier.height(34.dp).testTag("reset_control_positions_btn")
+                    ) {
+                        Icon(Icons.Filled.RestartAlt, contentDescription = strings.resetPositions)
+                        Text(strings.resetPositions, style = MaterialTheme.typography.labelSmall)
+                    }
+                }
+
+                Text(
+                    "${strings.joystickPosition}: X ${s.joystickOffsetX.roundToInt()}dp / Y ${s.joystickOffsetY.roundToInt()}dp",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Slider(
+                        value = s.joystickOffsetX,
+                        onValueChange = { onJoystickOffsetChanged(it, s.joystickOffsetY) },
+                        valueRange = -24f..54f,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Slider(
+                        value = s.joystickOffsetY,
+                        onValueChange = { onJoystickOffsetChanged(s.joystickOffsetX, it) },
+                        valueRange = -52f..18f,
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Text(
+                    "${strings.buttonsPosition}: X ${s.buttonsOffsetX.roundToInt()}dp / Y ${s.buttonsOffsetY.roundToInt()}dp",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = TextSecondary
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    Slider(
+                        value = s.buttonsOffsetX,
+                        onValueChange = { onButtonsOffsetChanged(it, s.buttonsOffsetY) },
+                        valueRange = -54f..24f,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Slider(
+                        value = s.buttonsOffsetY,
+                        onValueChange = { onButtonsOffsetChanged(s.buttonsOffsetX, it) },
+                        valueRange = -52f..18f,
+                        modifier = Modifier.weight(1f)
+                    )
                 }
 
                 // Audio toggles

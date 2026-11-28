@@ -274,14 +274,23 @@ class KrasViewModel(application: Application) : AndroidViewModel(application) {
     fun setCameraMode(c: CameraMode) = updateSettings { it.copy(cameraMode = c.name) }
     fun setJoystickSize(s: ControlSize) = updateSettings { it.copy(joystickSize = s.name) }
     fun setButtonSize(s: ControlSize) = updateSettings { it.copy(buttonSize = s.name) }
+    fun setJoystickOffset(x: Float, y: Float) = updateSettings(playClick = false) {
+        it.copy(joystickOffsetX = x.coerceIn(-40f, 60f), joystickOffsetY = y.coerceIn(-60f, 30f))
+    }
+    fun setButtonsOffset(x: Float, y: Float) = updateSettings(playClick = false) {
+        it.copy(buttonsOffsetX = x.coerceIn(-60f, 40f), buttonsOffsetY = y.coerceIn(-60f, 30f))
+    }
+    fun resetControlPositions() = updateSettings {
+        it.copy(joystickOffsetX = 0f, joystickOffsetY = 0f, buttonsOffsetX = 0f, buttonsOffsetY = 0f)
+    }
     fun setSfxEnabled(v: Boolean) = updateSettings { it.copy(sfxEnabled = v) }
     fun setCommentaryEnabled(v: Boolean) = updateSettings { it.copy(commentaryEnabled = v) }
     fun setMenuMusicEnabled(v: Boolean) = updateSettings { it.copy(menuMusicEnabled = v) }
 
-    private fun updateSettings(transform: (SettingsEntity) -> SettingsEntity) {
+    private fun updateSettings(playClick: Boolean = true, transform: (SettingsEntity) -> SettingsEntity) {
         viewModelScope.launch {
             repository.updateSettings(transform)
-            soundEngine.playUiClick()
+            if (playClick) soundEngine.playUiClick()
         }
     }
 

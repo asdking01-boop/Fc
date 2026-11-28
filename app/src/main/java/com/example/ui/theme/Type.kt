@@ -30,90 +30,103 @@ val ArabicFontFamily = FontFamily(
 fun krasTypography(isArabic: Boolean): Typography {
     val display = if (isArabic) ArabicFontFamily else DisplayFontFamily
     val body = if (isArabic) ArabicFontFamily else BodyFontFamily
+    // Cursive Arabic script (Cairo) must NEVER receive non-zero letterSpacing or connected glyphs split apart.
+    val lsWide = if (isArabic) 0.sp else 1.sp
+    val lsMed = if (isArabic) 0.sp else 0.6.sp
+    val lsSmall = if (isArabic) 0.sp else 0.4.sp
+    val arBump = if (isArabic) 1f else 0f
+
     return Typography(
         displayLarge = TextStyle(
             fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 40.sp,
-            lineHeight = 46.sp,
-            letterSpacing = 1.sp
+            fontSize = (40f + arBump).sp,
+            lineHeight = (46f + arBump * 4f).sp,
+            letterSpacing = lsWide
         ),
         displayMedium = TextStyle(
             fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 30.sp,
-            lineHeight = 36.sp,
-            letterSpacing = 0.8.sp
+            fontSize = (30f + arBump).sp,
+            lineHeight = (36f + arBump * 4f).sp,
+            letterSpacing = if (isArabic) 0.sp else 0.8.sp
         ),
         headlineLarge = TextStyle(
             fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 24.sp,
-            lineHeight = 30.sp,
-            letterSpacing = 0.5.sp
+            fontSize = (24f + arBump).sp,
+            lineHeight = (30f + arBump * 4f).sp,
+            letterSpacing = lsMed
         ),
         headlineMedium = TextStyle(
             fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 20.sp,
-            lineHeight = 26.sp,
-            letterSpacing = 0.4.sp
+            fontSize = (20f + arBump).sp,
+            lineHeight = (26f + arBump * 4f).sp,
+            letterSpacing = lsSmall
         ),
         titleLarge = TextStyle(
             fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 18.sp,
-            lineHeight = 24.sp
+            fontSize = (18f + arBump).sp,
+            lineHeight = (24f + arBump * 3f).sp,
+            letterSpacing = 0.sp
         ),
         titleMedium = TextStyle(
             fontFamily = display,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 15.sp,
-            lineHeight = 20.sp
+            fontSize = (15f + arBump).sp,
+            lineHeight = (21f + arBump * 3f).sp,
+            letterSpacing = 0.sp
         ),
         titleSmall = TextStyle(
             fontFamily = body,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 13.sp,
-            lineHeight = 18.sp
+            fontSize = (13f + arBump).sp,
+            lineHeight = (19f + arBump * 2f).sp,
+            letterSpacing = 0.sp
         ),
         bodyLarge = TextStyle(
             fontFamily = body,
             fontWeight = FontWeight.Normal,
-            fontSize = 14.sp,
-            lineHeight = 20.sp
+            fontSize = (14f + arBump).sp,
+            lineHeight = (21f + arBump * 3f).sp,
+            letterSpacing = 0.sp
         ),
         bodyMedium = TextStyle(
             fontFamily = body,
             fontWeight = FontWeight.Normal,
-            fontSize = 12.sp,
-            lineHeight = 17.sp
+            fontSize = (12.5f + arBump * 0.5f).sp,
+            lineHeight = (18f + arBump * 3f).sp,
+            letterSpacing = 0.sp
         ),
         bodySmall = TextStyle(
             fontFamily = body,
             fontWeight = FontWeight.Normal,
-            fontSize = 11.sp,
-            lineHeight = 15.sp
+            fontSize = (11.5f + arBump * 0.5f).sp,
+            lineHeight = (16f + arBump * 2f).sp,
+            letterSpacing = 0.sp
         ),
         labelLarge = TextStyle(
             fontFamily = display,
             fontWeight = FontWeight.Bold,
-            fontSize = 13.sp,
-            lineHeight = 16.sp,
-            letterSpacing = 0.6.sp
+            fontSize = (13f + arBump * 0.5f).sp,
+            lineHeight = (17f + arBump * 2f).sp,
+            letterSpacing = lsMed
         ),
         labelMedium = TextStyle(
             fontFamily = body,
             fontWeight = FontWeight.SemiBold,
-            fontSize = 11.sp,
-            lineHeight = 14.sp,
-            letterSpacing = 0.4.sp
+            fontSize = (11.5f + arBump * 0.5f).sp,
+            lineHeight = (15f + arBump * 2f).sp,
+            letterSpacing = lsSmall
         ),
         labelSmall = TextStyle(
             fontFamily = body,
             fontWeight = FontWeight.Medium,
-            fontSize = 10.sp,
-            lineHeight = 12.sp
+            fontSize = (10.5f + arBump * 0.5f).sp,
+            lineHeight = (13f + arBump * 2f).sp,
+            letterSpacing = 0.sp
         )
     )
 }

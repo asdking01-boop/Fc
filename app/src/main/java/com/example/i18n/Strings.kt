@@ -78,6 +78,7 @@ data class KrasStrings(
     val tele: String,
     val dynamicCam: String,
     val proCam: String,
+    val endToEndCam: String,
     // Squad & My Team
     val myTeamTitle: String,
     val formation: String,
@@ -117,6 +118,10 @@ data class KrasStrings(
     val cameraAngle: String,
     val joystickSize: String,
     val buttonScale: String,
+    val controlPositions: String,
+    val joystickPosition: String,
+    val buttonsPosition: String,
+    val resetPositions: String,
     val small: String,
     val large: String,
     val soundEffects: String,
@@ -177,7 +182,8 @@ data class KrasStrings(
     val diveNow: String,
     val penaltyRound: String,
     val stadiumIntroSub: String,
-    val startingLineups: String
+    val startingLineups: String,
+    val replayCameraBadge: String
 )
 
 object Localization {
@@ -250,6 +256,7 @@ object Localization {
         tele = "Tele",
         dynamicCam = "Dynamic",
         proCam = "Pro 3D",
+        endToEndCam = "End-to-End",
         myTeamTitle = "Squad & Tactics",
         formation = "Formation",
         startingXI = "Starting XI",
@@ -286,6 +293,10 @@ object Localization {
         cameraAngle = "Match Camera",
         joystickSize = "Joystick Size",
         buttonScale = "Button Size",
+        controlPositions = "Control Layout Position",
+        joystickPosition = "Joystick Position (Left)",
+        buttonsPosition = "Buttons Position (Right)",
+        resetPositions = "Reset Layout",
         small = "Small",
         large = "Large",
         soundEffects = "Stadium SFX",
@@ -345,7 +356,8 @@ object Localization {
         diveNow = "JOYSTICK TO DIVE",
         penaltyRound = "ROUND",
         stadiumIntroSub = "KRAS ARENA • LIVE BROADCAST",
-        startingLineups = "STARTING XI"
+        startingLineups = "STARTING XI",
+        replayCameraBadge = "LIVE REPLAY • CAM"
     )
 
     val arabic = KrasStrings(
@@ -417,6 +429,7 @@ object Localization {
         tele = "بعيد",
         dynamicCam = "ديناميكي",
         proCam = "احترافي 3D",
+        endToEndCam = "خلف المرمى",
         myTeamTitle = "التشكيلة والتكتيك",
         formation = "الخطة",
         startingXI = "التشكيلة الأساسية",
@@ -453,6 +466,10 @@ object Localization {
         cameraAngle = "زاوية الكاميرا",
         joystickSize = "حجم عصا التحكم",
         buttonScale = "حجم الأزرار",
+        controlPositions = "تخصيص موضع أزرار التحكم",
+        joystickPosition = "موضع عصا التحكم (يسار)",
+        buttonsPosition = "موضع أزرار اللعب (يمين)",
+        resetPositions = "إعادة الضبط",
         small = "صغير",
         large = "كبير",
         soundEffects = "أصوات الملعب",
@@ -512,7 +529,8 @@ object Localization {
         diveNow = "حرّك العصا للارتماء",
         penaltyRound = "الجولة",
         stadiumIntroSub = "ملعب كراس أرينا • بث مباشر",
-        startingLineups = "التشكيلة الأساسية"
+        startingLineups = "التشكيلة الأساسية",
+        replayCameraBadge = "إعادة تلفزيونية"
     )
 
     fun forLanguage(language: AppLanguage): KrasStrings =
