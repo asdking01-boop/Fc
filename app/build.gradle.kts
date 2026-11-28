@@ -1,11 +1,8 @@
-import com.google.gms.googleservices.GoogleServicesPlugin.MissingGoogleServicesStrategy
-
 plugins {
   alias(libs.plugins.android.application)
   alias(libs.plugins.kotlin.compose)
   alias(libs.plugins.google.devtools.ksp)
   alias(libs.plugins.secrets)
-  alias(libs.plugins.google.services)
 }
 
 android {
@@ -78,7 +75,13 @@ secrets {
   ignoreList.add("FIREBASE_APPCHECK_DEBUG_TOKEN")
 }
 
-googleServices { missingGoogleServicesStrategy = MissingGoogleServicesStrategy.WARN }
+// Apply Google Services plugin only when a valid google-services.json file exists.
+// Firebase is strictly optional; KRAS FC runs fully offline with local Room storage.
+val googleServicesJson =
+  providers.fileContents(layout.projectDirectory.file("google-services.json")).asText.orNull
+if (!googleServicesJson.isNullOrBlank() && googleServicesJson.trimStart().startsWith("{")) {
+  apply(plugin = "com.google.gms.google-services")
+}
 
 // Some unused dependencies are commented out below instead of being removed.
 // This makes it easy to add them back in the future if needed.
